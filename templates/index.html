@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customer Churn Prediction | AI Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>⚡ ChurnAI</h2>
+        </div>
+
+        <nav>
+            <a href="#dashboard" class="active">📊 Dashboard</a>
+            <a href="#prediction">🔮 Prediction</a>
+            <a href="#analytics">📈 Analytics</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p>ANN Based System</p>
+            <span>Version 1.0</span>
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+
+            <div>
+                <h1>Customer Churn Dashboard</h1>
+                <p>Artificial Intelligence Based Prediction System</p>
+            </div>
+
+            <div class="profile">
+                <span>👤 Admin</span>
+            </div>
+
+        </header>
+
+
+        <!-- Dashboard Overview -->
+        <section id="dashboard">
+
+            <h2 class="section-title">Overview</h2>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Total Customers</p>
+                    <h2>{{ "{:,}".format(total_customers) }}</h2>
+                    <span>Overall Customers</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Churned Customers</p>
+                    <h2>{{ "{:,}".format(churned_customers) }}</h2>
+                    <span>Customers Left</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Active Customers</p>
+                    <h2>{{ "{:,}".format(active_customers) }}</h2>
+                    <span>Currently Active</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Churn Rate</p>
+                    <h2>{{ churn_rate }}%</h2>
+                    <span>Customer Churn Percentage</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Analytics -->
+        <section id="analytics">
+
+            <h2 class="section-title">Customer Analytics</h2>
+
+            <div class="chart-container">
+
+                <div class="chart-card">
+                    <h3>Churn Distribution</h3>
+                    <canvas id="churnChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Customer Overview</h3>
+                    <canvas id="customerChart"></canvas>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Prediction -->
+        <section id="prediction">
+
+            <h2 class="section-title">Customer Churn Prediction</h2>
+
+            <div class="prediction-card">
+
+                <h3>Enter Customer Information</h3>
+
+                <form id="predictionForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Gender</label>
+                            <select name="gender" required>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Senior Citizen</label>
+                            <select name="SeniorCitizen" required>
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Partner</label>
+                            <select name="Partner" required>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Dependents</label>
+                            <select name="Dependents" required>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Tenure (Months)</label>
+                            <input type="number" name="tenure"
+                                min="0" max="72" value="12" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone Service</label>
+                            <select name="PhoneService" required>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Internet Service</label>
+                            <select name="InternetService" required>
+                                <option value="DSL">DSL</option>
+                                <option value="Fiber optic">Fiber optic</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contract</label>
+                            <select name="Contract" required>
+                                <option value="Month-to-month">Month-to-month</option>
+                                <option value="One year">One year</option>
+                                <option value="Two year">Two year</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Monthly Charges</label>
+                            <input type="number" name="MonthlyCharges"
+                                step="0.01" min="0" value="70" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Total Charges</label>
+                            <input type="number" name="TotalCharges"
+                                step="0.01" min="0" value="840" required>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="predict-btn">
+                        Predict Customer Churn →
+                    </button>
+
+                </form>
+
+                <div id="result" class="result-box"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer>
+            Customer Churn Prediction Using Artificial Neural Network
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Dynamic Dashboard Data -->
+<script>
+    window.dashboardStats = {
+        totalCustomers: {{ total_customers | tojson }},
+        churnedCustomers: {{ churned_customers | tojson }},
+        activeCustomers: {{ active_customers | tojson }},
+        churnRate: {{ churn_rate | tojson }}
+    };
+</script>
+
+
+<!-- JavaScript -->
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
