@@ -1,20 +1,50 @@
 
 from flask import Flask, render_template, request, jsonify
 import pandas as pd
-import tensorflow as tf
+import numpy as np
 import joblib
 
 app = Flask(__name__)
 
 # =====================================
-# LOAD ANN MODEL
+# LOAD ANN WEIGHTS WITHOUT TENSORFLOW
 # =====================================
 
-model = tf.keras.models.load_model("model/churn_ann.keras")
+weights = np.load("model/ann_weights.npz")
 
 scaler = joblib.load("model/scaler.pkl")
-
 features = joblib.load("model/features.pkl")
+
+dense_count = len([k for k in weights.files if k.startswith("W")])
+
+print("ANN weights loaded successfully!")
+
+
+# =====================================
+# ANN PREDICTION USING NUMPY
+# =====================================
+
+def predict_ann(input_scaled):
+
+    x = np.asarray(input_scaled, dtype=np.float32)
+
+    for i in range(dense_count):
+
+        W = weights[f"W{i}"]
+        b = weights[f"b{i}"]
+
+        x = np.dot(x, W) + b
+
+        # Hidden layers: ReLU
+        if i < dense_count - 1:
+            x = np.maximum(0, x)
+
+        # Output layer: Sigmoid
+        else:
+            x = np.clip(x, -500, 500)
+            x = 1 / (1 + np.exp(-x))
+
+    return float(x[0][0])
 
 
 # =====================================
@@ -32,20 +62,11 @@ df = pd.read_csv("dataset/Telco-Customer-Churn.csv")
 def home():
 
     total_customers = int(len(df))
-
-    churned_customers = int(
-        (df["Churn"] == "Yes").sum()
-    )
-
-    active_customers = int(
-        (df["Churn"] == "No").sum()
-    )
+    churned_customers = int((df["Churn"] == "Yes").sum())
+    active_customers = int((df["Churn"] == "No").sum())
 
     churn_rate = float(
-        round(
-            (churned_customers / total_customers) * 100,
-            2
-        )
+        round((churned_customers / total_customers) * 100, 2)
     )
 
     return render_template(
@@ -68,19 +89,13 @@ def predict():
 
         data = request.get_json()
 
-        # Customer Information
         customer = {
 
             "gender": data["gender"],
-
             "SeniorCitizen": int(data["SeniorCitizen"]),
-
             "Partner": data["Partner"],
-
             "Dependents": data["Dependents"],
-
             "tenure": int(data["tenure"]),
-
             "PhoneService": data["PhoneService"],
 
             "MultipleLines": (
@@ -128,27 +143,18 @@ def predict():
             ),
 
             "Contract": data["Contract"],
-
             "PaperlessBilling": "Yes",
-
             "PaymentMethod": "Electronic check",
-
             "MonthlyCharges": float(data["MonthlyCharges"]),
-
             "TotalCharges": float(data["TotalCharges"])
-
         }
 
-
-        # =====================================
-        # MANUAL FEATURE ENCODING
-        # =====================================
+        # FEATURE ENCODING
 
         encoded_customer = {
             feature: 0 for feature in features
         }
 
-        # Numeric Features
         numeric_features = [
             "SeniorCitizen",
             "tenure",
@@ -157,13 +163,9 @@ def predict():
         ]
 
         for feature in numeric_features:
-
             encoded_customer[feature] = customer[feature]
 
-
-        # Categorical Features
         categorical_features = [
-
             "gender",
             "Partner",
             "Dependents",
@@ -179,7 +181,6 @@ def predict():
             "Contract",
             "PaperlessBilling",
             "PaymentMethod"
-
         ]
 
         for feature in categorical_features:
@@ -187,86 +188,51 @@ def predict():
             column_name = f"{feature}_{customer[feature]}"
 
             if column_name in encoded_customer:
-
                 encoded_customer[column_name] = 1
 
-
-        # Create DataFrame
         input_df = pd.DataFrame(
             [encoded_customer],
             columns=features
         )
 
-
-        # =====================================
         # FEATURE SCALING
-        # =====================================
 
         input_scaled = scaler.transform(input_df)
 
+        # NUMPY ANN PREDICTION
 
-        # =====================================
-        # ANN MODEL PREDICTION
-        # =====================================
+        probability = predict_ann(input_scaled)
 
-        probability = float(
-            model.predict(input_scaled, verbose=0)[0][0]
-        )
-
-
-        # =====================================
         # CHURN CLASSIFICATION
-        # =====================================
 
         threshold = 0.35
 
         if probability >= threshold:
-
             prediction = "Likely to Churn"
-
         else:
-
             prediction = "Likely to Stay"
 
-
-        # =====================================
         # RISK CLASSIFICATION
-        # =====================================
 
         if probability < 0.25:
-
             risk = "Low"
-
         elif probability < 0.60:
-
             risk = "Medium"
-
         else:
-
             risk = "High"
 
-
-        # =====================================
-        # RETURN RESULT
-        # =====================================
-
         return jsonify({
-
             "prediction": prediction,
-
             "probability": round(probability * 100, 2),
-
             "risk": risk
-
         })
-
 
     except Exception as e:
 
+        print("Prediction Error:", str(e))
+
         return jsonify({
-
             "error": str(e)
-
         }), 400
 
 
@@ -275,8 +241,4 @@ def predict():
 # =====================================
 
 if __name__ == "__main__":
-
-    app.run(
-        debug=True,
-        port=5000
-    )
+    app.run(debug=False, port=5000)
